@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2ad37a9501430df19ed103af7c4a34a, type: 3}
+  m_Name: LessonCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::LessonCatalog
+  lessons:
+  - title: "Dao \u0111\u1ED9ng \u0111i\u1EC1u h\xF2a"
+    targetName: dao dong dieu hoa
+    model: {fileID: 5922846303178228032, guid: 8b07c3eabfc8cf148a66199341b34a40, type: 3}
+    video: {fileID: 32900000, guid: 2daba3ab15d409b49924f1c03f8b392b, type: 3}
+    narration: {fileID: 8300000, guid: fa7561c2e69b1a1488a05e91b6411a4a, type: 3}
+  - title: "Dao \u0111\u1ED9ng \u0111i\u1EC1u h\xF2a v\xE0 chuy\u1EC3n \u0111\u1ED9ng
+      tr\xF2n \u0111\u1EC1u"
+    targetName: Lien_he_dao_dong_dieu_hoa
+    model: {fileID: 0}
+    video: {fileID: 32900000, guid: 64b3bae6fb67f4348bd7dade78747d71, type: 3}
+    narration: {fileID: 8300000, guid: fa7561c2e69b1a1488a05e91b6411a4a, type: 3}
+  - title: "Th\xED nghi\u1EC7m: h\xECnh chi\u1EBFu c\u1EE7a chuy\u1EC3n \u0111\u1ED9ng
+      tr\xF2n"
+    targetName: thi nghiem
+    model: {fileID: 1113339599047851295, guid: 924de0171de0721428864c15441313e0, type: 3}
+    video: {fileID: 0}
+    narration: {fileID: 8300000, guid: fa7561c2e69b1a1488a05e91b6411a4a, type: 3}
+  - title: "Con l\u1EAFc l\xF2 xo"
+    targetName: con_lac_lo_xo
+    model: {fileID: 0}
+    video: {fileID: 32900000, guid: 3b5f43fc4de961a41ad9a051d3257f4c, type: 3}
+    narration: {fileID: 8300000, guid: fa7561c2e69b1a1488a05e91b6411a4a, type: 3}
+  - title: "Con l\u1EAFc \u0111\u01A1n"
+    targetName: Co_nang_lac_don
+    model: {fileID: 2203795162211615823, guid: c3e55aa881fffe448a78be7d3f3edd6e, type: 3}
+    video: {fileID: 32900000, guid: 299fd693438bb9f498a41e1b7920d3ed, type: 3}
+    narration: {fileID: 8300000, guid: fa7561c2e69b1a1488a05e91b6411a4a, type: 3}
+  - title: "Dao \u0111\u1ED9ng t\u1EAFt d\u1EA7n"
+    targetName: Dao_dong_tat_dan
+    model: {fileID: 3812907797068470684, guid: 989c04c56185d9a4abc252a30ad67290, type: 3}
+    video: {fileID: 32900000, guid: f675e6b29f26d06459e168f9de34ff92, type: 3}
+    narration: {fileID: 8300000, guid: fa7561c2e69b1a1488a05e91b6411a4a, type: 3}

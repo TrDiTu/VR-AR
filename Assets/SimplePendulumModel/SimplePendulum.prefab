@@ -423,7 +423,7 @@ TextMesh:
   m_GameObject: {fileID: 3272181895651778717}
   m_Text: l
   m_OffsetZ: 0
-  m_CharacterSize: 0.033
+  m_CharacterSize: 0.0035
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 0
@@ -527,7 +527,7 @@ TextMesh:
   m_GameObject: {fileID: 3857575545485933770}
   m_Text: "\u03B1"
   m_OffsetZ: 0
-  m_CharacterSize: 0.033
+  m_CharacterSize: 0.0035
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 0
@@ -631,7 +631,7 @@ TextMesh:
   m_GameObject: {fileID: 4174028169439972188}
   m_Text: Wt = 0
   m_OffsetZ: 0
-  m_CharacterSize: 0.033
+  m_CharacterSize: 0.0035
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 0
@@ -735,7 +735,7 @@ TextMesh:
   m_GameObject: {fileID: 4590003348799196608}
   m_Text: s
   m_OffsetZ: 0
-  m_CharacterSize: 0.033
+  m_CharacterSize: 0.0035
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 0
@@ -1322,7 +1322,7 @@ TextMesh:
   m_GameObject: {fileID: 7372833796351615786}
   m_Text: O
   m_OffsetZ: 0
-  m_CharacterSize: 0.033
+  m_CharacterSize: 0.0035
   m_LineSpacing: 1
   m_Anchor: 4
   m_Alignment: 0

@@ -73,7 +73,7 @@ namespace TextbookPendulum.Editor
         {
             GameObject go=new GameObject("Label_"+label);go.transform.SetParent(parent,false);
             TextMesh text=go.AddComponent<TextMesh>();text.text=label;text.fontSize=64;
-            text.characterSize=.033f;text.anchor=TextAnchor.MiddleCenter;text.color=new Color(.06f,.13f,.19f);
+            text.characterSize=.0035f;text.anchor=TextAnchor.MiddleCenter;text.color=new Color(.06f,.13f,.19f);
             #if UNITY_2022_2_OR_NEWER
             text.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             #else
