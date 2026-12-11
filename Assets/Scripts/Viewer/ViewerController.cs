@@ -10,7 +10,7 @@ using UnityEngine.Video;
 /// </summary>
 public class ViewerController : MonoBehaviour
 {
-    private enum Mode { Model, Video }
+    private enum Mode { Model, Sim2D, Video }
 
     [Header("Data")]
     public LessonCatalog catalog;
@@ -40,6 +40,13 @@ public class ViewerController : MonoBehaviour
     public UnityEngine.UI.Image videoTabBg;
     public TMP_Text modelTabLabel;
     public TMP_Text videoTabLabel;
+    public UnityEngine.UI.Button sim2DTab;
+    public UnityEngine.UI.Image sim2DTabBg;
+    public TMP_Text sim2DTabLabel;
+
+    [Header("2D simulation")]
+    public CanvasGroup sim2DGroup;
+    public Spring2DSimulation spring2D;
     public CanvasGroup gestureHint;
 
     [Header("Video view")]
@@ -80,6 +87,7 @@ public class ViewerController : MonoBehaviour
         }
         modelTab.onClick.AddListener(() => SetMode(Mode.Model));
         videoTab.onClick.AddListener(() => SetMode(Mode.Video));
+        sim2DTab.onClick.AddListener(() => SetMode(Mode.Sim2D));
         videoPlayButton.onClick.AddListener(ToggleVideo);
         videoReplayButton.onClick.AddListener(ReplayVideo);
         dataButton.onClick.AddListener(() => { dataOpen = !dataOpen; RefreshBottom(); UpdateViewport(); });
@@ -139,6 +147,8 @@ public class ViewerController : MonoBehaviour
         SetGroup(detailGroup, false);
         SetGroup(videoGroup, false);
         SetGroup(dataGroup, false);
+        SetGroup(sim2DGroup, false);
+        spring2D.gameObject.SetActive(false);
     }
 
     private void Open(int index)
@@ -146,6 +156,16 @@ public class ViewerController : MonoBehaviour
         LessonCatalog.Lesson lesson = catalog.lessons[index];
         current = index;
         titleText.text = lesson.title;
+
+        // Tabs first: the free screen band used to frame the model depends on them.
+        modelTab.gameObject.SetActive(lesson.HasModel);
+        sim2DTab.gameObject.SetActive(lesson.HasSim2D);
+        videoTab.gameObject.SetActive(lesson.HasVideo);
+        int views = (lesson.HasModel ? 1 : 0) + (lesson.HasSim2D ? 1 : 0) + (lesson.HasVideo ? 1 : 0);
+        tabs.SetActive(views > 1);
+        dataOpen = false;
+        SetGroup(listGroup, false);
+        SetGroup(detailGroup, true);
 
         if (modelInstance != null) Destroy(modelInstance);
         modelInstance = null;
@@ -164,11 +184,7 @@ public class ViewerController : MonoBehaviour
         videoFinished = false;
         narration.clip = lesson.narration;
 
-        tabs.SetActive(lesson.HasModel && lesson.HasVideo);
-        dataOpen = false;
-        SetGroup(listGroup, false);
-        SetGroup(detailGroup, true);
-        SetMode(lesson.HasModel ? Mode.Model : Mode.Video);
+        SetMode(lesson.HasModel ? Mode.Model : lesson.HasSim2D ? Mode.Sim2D : Mode.Video);
     }
 
     private void SetMode(Mode newMode)
@@ -176,24 +192,26 @@ public class ViewerController : MonoBehaviour
         LessonCatalog.Lesson lesson = catalog.lessons[current];
         mode = newMode;
         bool showModel = mode == Mode.Model && lesson.HasModel;
+        bool showSim = mode == Mode.Sim2D && lesson.HasSim2D;
+        bool showVideo = mode == Mode.Video && lesson.HasVideo;
 
         modelRoot.gameObject.SetActive(showModel);
         orbit.InputEnabled = showModel;
-        SetGroup(videoGroup, !showModel);
+        SetGroup(videoGroup, showVideo);
+        SetGroup(sim2DGroup, showSim);
+        if (spring2D.gameObject.activeSelf != showSim) spring2D.gameObject.SetActive(showSim);
 
-        if (showModel)
-        {
-            if (videoPlayer.isPlaying) videoPlayer.Pause();
-            hintTimer = 3.5f;
-        }
+        if (!showVideo && videoPlayer.isPlaying) videoPlayer.Pause();
+        if (showModel) hintTimer = 3.5f;
         else
         {
             hintTimer = 0f;
             if (gestureHint != null) gestureHint.alpha = 0f;
-            if (lesson.HasVideo && !videoPlayer.isPlaying && !videoFinished && !narration.isPlaying) videoPlayer.Play();
         }
+        if (showVideo && !videoPlayer.isPlaying && !videoFinished && !narration.isPlaying) videoPlayer.Play();
 
         StyleTab(modelTabBg, modelTabLabel, mode == Mode.Model);
+        StyleTab(sim2DTabBg, sim2DTabLabel, mode == Mode.Sim2D);
         StyleTab(videoTabBg, videoTabLabel, mode == Mode.Video);
         RefreshVideoControls();
         RefreshBottom();

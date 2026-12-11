@@ -35,20 +35,21 @@ public static class ARUIBuilder
     private struct LessonSpec
     {
         public string target, title, model, video;
-        public LessonSpec(string target, string title, string model, string video)
-        { this.target = target; this.title = title; this.model = model; this.video = video; }
+        public bool sim2D;
+        public LessonSpec(string target, string title, string model, string video, bool sim2D = false)
+        { this.target = target; this.title = title; this.model = model; this.video = video; this.sim2D = sim2D; }
     }
 
     private static readonly LessonSpec[] Lessons =
     {
         new LessonSpec("dao dong dieu hoa", "Dao động điều hòa",
-            "Assets/TextbookSpringModel/VerticalSpring.prefab", "Assets/Video/DaoDongDieuHoa.webm"),
+            "Assets/TextbookSpringModel/VerticalSpring.prefab", "Assets/Video/DaoDongDieuHoa.webm", sim2D: true),
         new LessonSpec("Lien_he_dao_dong_dieu_hoa", "Dao động điều hòa và chuyển động tròn đều",
             null, "Assets/Video/CircleAndSHM.webm"),
         new LessonSpec("thi nghiem", "Thí nghiệm: hình chiếu của chuyển động tròn",
             "Assets/HarmonicProjectionModel/ProjectionExperiment.prefab", null),
         new LessonSpec("con_lac_lo_xo", "Con lắc lò xo",
-            null, "Assets/Video/HarmonicOscillation.webm"),
+            null, "Assets/Video/HarmonicOscillation.webm", sim2D: true),
         new LessonSpec("Co_nang_lac_don", "Con lắc đơn",
             "Assets/SimplePendulumModel/SimplePendulum.prefab", "Assets/Video/ConLacDon.webm"),
         new LessonSpec("Dao_dong_tat_dan", "Dao động tắt dần",
@@ -250,6 +251,7 @@ public static class ARUIBuilder
             model = spec.model != null ? AssetDatabase.LoadAssetAtPath<GameObject>(spec.model) : null,
             video = spec.video != null ? AssetDatabase.LoadAssetAtPath<VideoClip>(spec.video) : null,
             narration = narration,
+            spring2D = spec.sim2D,
         }).ToArray();
         EditorUtility.SetDirty(catalog);
         AssetDatabase.SaveAssets();
@@ -851,7 +853,7 @@ public static class ARUIBuilder
         // Segmented tabs: 3D model | video
         RectTransform tabs = NewRect(safe, "Tabs");
         tabs.anchorMin = tabs.anchorMax = new Vector2(0.5f, 1); tabs.pivot = new Vector2(0.5f, 1);
-        tabs.sizeDelta = new Vector2(620, 100);
+        tabs.sizeDelta = new Vector2(880, 100);
         tabs.anchoredPosition = new Vector2(0, -40 - UITheme.IconButtonSize - 28);
         UImage tabsBg = tabs.gameObject.AddComponent<UImage>();
         Rounded(tabsBg, round, UITheme.Hex("D6DDEA"), 50);
@@ -861,6 +863,7 @@ public static class ARUIBuilder
         tabRow.childForceExpandWidth = true; tabRow.childForceExpandHeight = true;
         view.tabs = tabs.gameObject;
         view.modelTab = Tab(tabs, "ModelTab", "Mô hình 3D", out view.modelTabBg, out view.modelTabLabel);
+        view.sim2DTab = Tab(tabs, "Sim2DTab", "Mô phỏng 2D", out view.sim2DTabBg, out view.sim2DTabLabel);
         view.videoTab = Tab(tabs, "VideoTab", "Video", out view.videoTabBg, out view.videoTabLabel);
 
         // Gesture hint for the 3D view
@@ -906,6 +909,9 @@ public static class ARUIBuilder
         Layout(view.videoReplayButton.transform.parent.gameObject, prefW: 300, prefH: 128);
         view.videoPlayButton = SquareButton(controls, "PlayButton", Icon("Control_Pause"), UITheme.Accent, 128, out view.videoPlayIcon);
         view.videoPlayIcon.color = Color.white;
+
+        // Interactive 2D simulation (same band as the video view)
+        BuildSpring2D(safe, view);
 
         // Bottom bar
         RectTransform bar = NewRect(safe, "LessonBar");
@@ -962,14 +968,210 @@ public static class ARUIBuilder
         tc.childForceExpandWidth = true; tc.childForceExpandHeight = false;
         TMP_Text title = Text(textCol, "Title", lesson.title, bold, 36, UITheme.Ink, TextAlignmentOptions.Left);
         title.enableAutoSizing = true; title.fontSizeMin = 28; title.fontSizeMax = 36;
-        string tags = lesson.HasModel && lesson.HasVideo ? "Mô hình 3D  ·  Video"
-            : lesson.HasModel ? "Mô hình 3D" : "Video";
+        var parts = new List<string>();
+        if (lesson.HasModel) parts.Add("Mô hình 3D");
+        if (lesson.HasSim2D) parts.Add("Mô phỏng 2D");
+        if (lesson.HasVideo) parts.Add("Video");
+        string tags = string.Join("  ·  ", parts);
         Text(textCol, "Tags", tags, regular, 28, UITheme.InkMuted, TextAlignmentOptions.Left);
 
         UImage chevron = Img(body.transform, "Chevron", chevronLeft, UITheme.InkMuted);
         Layout(chevron.gameObject, prefW: 44, prefH: 44);
         chevron.rectTransform.localScale = new Vector3(-1, 1, 1);
         return button;
+    }
+
+    // ================================================================== 2D spring simulation
+
+    private static void BuildSpring2D(Transform safe, ViewerController view)
+    {
+        RectTransform area = NewRect(safe, "Sim2DView");
+        Stretch(area);
+        area.offsetMin = new Vector2(40, 40 + 192 + 28);
+        area.offsetMax = new Vector2(-40, -(40 + UITheme.IconButtonSize + 28 + 100 + 28));
+        view.sim2DGroup = area.gameObject.AddComponent<CanvasGroup>();
+        var sim = area.gameObject.AddComponent<Spring2DSimulation>();
+        view.spring2D = sim;
+        sim.playSprite = Icon("Control_Play");
+        sim.pauseSprite = Icon("Control_Pause");
+        var col = area.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+        col.spacing = 24;
+        col.childControlWidth = true; col.childControlHeight = true;
+        col.childForceExpandWidth = true; col.childForceExpandHeight = false;
+
+        // ---- Drawing + graph + derived values
+        RectTransform top = NewRect(area, "SimCard");
+        Layout(top.gameObject, flexH: 1);
+        UImage topCard = Elevated(top, "Card", UITheme.Surface, UITheme.CardRadius);
+        var row = topCard.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+        row.padding = new RectOffset(16, 28, 24, 28); row.spacing = 16;
+        row.childControlWidth = true; row.childControlHeight = true;
+        row.childForceExpandWidth = false; row.childForceExpandHeight = true;
+
+        RectTransform drawingRt = NewRect(topCard.transform, "Drawing");
+        var drawingLe = drawingRt.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+        drawingLe.minWidth = 0; drawingLe.preferredWidth = 0; drawingLe.flexibleWidth = 1f;
+        sim.drawing = drawingRt.gameObject.AddComponent<Spring2DGraphic>();
+        sim.drawing.raycastTarget = false;
+        sim.labelO = Spring2DLabel(drawingRt, "O", UITheme.Ink);
+        sim.labelPlusA = Spring2DLabel(drawingRt, "+A", UITheme.InkMuted);
+        sim.labelMinusA = Spring2DLabel(drawingRt, "−A", UITheme.InkMuted);
+        sim.labelX = Spring2DLabel(drawingRt, "x", UITheme.Ink);
+
+        RectTransform right = NewRect(topCard.transform, "Readouts");
+        var rightLe = right.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
+        rightLe.minWidth = 0; rightLe.preferredWidth = 0; rightLe.flexibleWidth = 1.15f;
+        var rcol = right.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+        rcol.spacing = 14;
+        rcol.childControlWidth = true; rcol.childControlHeight = true;
+        rcol.childForceExpandWidth = true; rcol.childForceExpandHeight = false;
+
+        RectTransform graphBox = NewRect(right, "GraphBox");
+        Shrinkable(graphBox.gameObject, min: 80, preferred: 160, flexible: 1);
+        UImage graphBg = graphBox.gameObject.AddComponent<UImage>();
+        Rounded(graphBg, round, UITheme.SurfaceSoft, 28);
+        graphBg.raycastTarget = false;
+        sim.graphLabel = Text(graphBox, "Axis", "x (cm)", bold, 24, UITheme.InkMuted, TextAlignmentOptions.TopLeft);
+        Stretch(sim.graphLabel.rectTransform, 20, 12);
+        RectTransform plot = NewRect(graphBox, "Plot");
+        Stretch(plot);
+        plot.offsetMin = new Vector2(18, 16); plot.offsetMax = new Vector2(-18, -42);
+        sim.graph = plot.gameObject.AddComponent<LineGraph>();
+        sim.graph.lineColor = UITheme.Accent;
+        sim.graph.raycastTarget = false;
+
+        sim.statLabels = new TMP_Text[4];
+        sim.statValues = new TMP_Text[4];
+        for (int i = 0; i < 4; i++)
+        {
+            RectTransform cell = NewRect(right, "Stat" + i);
+            Shrinkable(cell.gameObject, min: 60, preferred: 92, flexible: 0);
+            UImage cellBg = cell.gameObject.AddComponent<UImage>();
+            Rounded(cellBg, round, UITheme.SurfaceSoft, 24);
+            cellBg.raycastTarget = false;
+            var h = cell.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            h.padding = new RectOffset(22, 22, 8, 8); h.spacing = 8;
+            h.childAlignment = TextAnchor.MiddleLeft;
+            h.childControlWidth = true; h.childControlHeight = true;
+            h.childForceExpandWidth = false; h.childForceExpandHeight = true;
+            sim.statLabels[i] = Text(cell, "Label", "", regular, 26, UITheme.InkMuted, TextAlignmentOptions.MidlineLeft);
+            Layout(sim.statLabels[i].gameObject, flexW: 1);
+            sim.statValues[i] = Text(cell, "Value", "", bold, 32, UITheme.Ink, TextAlignmentOptions.MidlineRight);
+            sim.statValues[i].textWrappingMode = TextWrappingModes.NoWrap;
+        }
+
+        // ---- Parameter sliders
+        RectTransform controls = NewRect(area, "Controls");
+        UImage ctrlCard = Elevated(controls, "Card", UITheme.Surface, UITheme.CardRadius);
+        ctrlCard.raycastTarget = true;
+        var ccol = ctrlCard.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+        ccol.padding = new RectOffset(36, 36, 24, 24); ccol.spacing = 6;
+        ccol.childControlWidth = true; ccol.childControlHeight = true;
+        ccol.childForceExpandWidth = true; ccol.childForceExpandHeight = false;
+        Layout(controls.gameObject, prefH: 24 + 88 + 3 * 116 + 3 * 6 + 24);
+
+        RectTransform header = NewRect(ctrlCard.transform, "Header");
+        Layout(header.gameObject, prefH: 88);
+        var hrow = header.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+        hrow.spacing = 14; hrow.childAlignment = TextAnchor.MiddleLeft;
+        hrow.childControlWidth = true; hrow.childControlHeight = true;
+        hrow.childForceExpandWidth = false; hrow.childForceExpandHeight = false;
+        TMP_Text heading = Text(header, "Title", "Thông số", bold, 36, UITheme.Ink, TextAlignmentOptions.MidlineLeft);
+        Layout(heading.gameObject, flexW: 1);
+        sim.speedButton = PillButton(header, "SpeedButton", "Tốc độ ×1", null, UITheme.SurfaceSoft, UITheme.Ink, 80, 28, out _, out sim.speedLabel);
+        Layout(sim.speedButton.transform.parent.gameObject, prefW: 220, prefH: 80);
+        sim.resetButton = SquareButton(header, "ResetButton", Icon("Reset"), UITheme.SurfaceSoft, 80, out UImage resetIcon);
+        resetIcon.rectTransform.sizeDelta = new Vector2(44, 44);
+        sim.playButton = SquareButton(header, "PlayButton", Icon("Control_Pause"), UITheme.Accent, 80, out sim.playIcon);
+        sim.playIcon.color = Color.white;
+        sim.playIcon.rectTransform.sizeDelta = new Vector2(40, 40);
+
+        sim.massSlider = ParamSlider(ctrlCard.transform, "Mass", "Khối lượng m", out sim.massValue);
+        sim.stiffnessSlider = ParamSlider(ctrlCard.transform, "Stiffness", "Độ cứng k", out sim.stiffnessValue);
+        sim.amplitudeSlider = ParamSlider(ctrlCard.transform, "Amplitude", "Biên độ A", out sim.amplitudeValue);
+    }
+
+    /// <summary>Layout height that can shrink to min on short screens (unlike Layout, which pins min = preferred).</summary>
+    private static void Shrinkable(GameObject go, float min, float preferred, float flexible)
+    {
+        var le = go.GetComponent<UnityEngine.UI.LayoutElement>();
+        if (le == null) le = go.AddComponent<UnityEngine.UI.LayoutElement>();
+        le.minHeight = min; le.preferredHeight = preferred; le.flexibleHeight = flexible;
+    }
+
+    private static RectTransform Spring2DLabel(RectTransform parent, string text, Color color)
+    {
+        TMP_Text t = Text(parent, "Label " + text, text, bold, 30, color, TextAlignmentOptions.Center);
+        t.textWrappingMode = TextWrappingModes.NoWrap;
+        RectTransform rt = t.rectTransform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);   // same frame as the graphic's rect
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(80, 44);
+        return rt;
+    }
+
+    /// <summary>Label + value header and a styled slider underneath.</summary>
+    private static UnityEngine.UI.Slider ParamSlider(Transform parent, string name, string label, out TMP_Text valueText)
+    {
+        RectTransform block = NewRect(parent, name);
+        Layout(block.gameObject, prefH: 116);
+        var v = block.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+        v.spacing = 4;
+        v.childControlWidth = true; v.childControlHeight = true;
+        v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+
+        RectTransform head = NewRect(block, "Header");
+        Layout(head.gameObject, prefH: 44);
+        var h = head.gameObject.AddComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+        h.childControlWidth = true; h.childControlHeight = true;
+        h.childForceExpandWidth = false; h.childForceExpandHeight = true;
+        TMP_Text l = Text(head, "Label", label, regular, 30, UITheme.Ink, TextAlignmentOptions.MidlineLeft);
+        Layout(l.gameObject, flexW: 1);
+        valueText = Text(head, "Value", "", bold, 32, UITheme.Accent, TextAlignmentOptions.MidlineRight);
+        valueText.textWrappingMode = TextWrappingModes.NoWrap;
+
+        RectTransform sRt = NewRect(block, "Slider");
+        Layout(sRt.gameObject, prefH: 64);
+        var slider = sRt.gameObject.AddComponent<UnityEngine.UI.Slider>();
+        const float inset = 30f;
+
+        RectTransform track = NewRect(sRt, "Track");
+        track.anchorMin = new Vector2(0, 0.5f); track.anchorMax = new Vector2(1, 0.5f);
+        track.offsetMin = new Vector2(inset, -8); track.offsetMax = new Vector2(-inset, 8);
+        UImage trackImg = track.gameObject.AddComponent<UImage>();
+        Rounded(trackImg, round, UITheme.Hex("D6DDEA"), 8);
+        trackImg.raycastTarget = true;
+
+        RectTransform fillArea = NewRect(sRt, "Fill Area");
+        fillArea.anchorMin = new Vector2(0, 0.5f); fillArea.anchorMax = new Vector2(1, 0.5f);
+        fillArea.offsetMin = new Vector2(inset, -8); fillArea.offsetMax = new Vector2(-inset, 8);
+        RectTransform fill = NewRect(fillArea, "Fill");
+        fill.offsetMin = Vector2.zero; fill.offsetMax = Vector2.zero;
+        UImage fillImg = fill.gameObject.AddComponent<UImage>();
+        Rounded(fillImg, round, UITheme.Accent, 8);
+
+        RectTransform handleArea = NewRect(sRt, "Handle Slide Area");
+        Stretch(handleArea);
+        handleArea.offsetMin = new Vector2(inset, 0); handleArea.offsetMax = new Vector2(-inset, 0);
+        RectTransform handle = NewRect(handleArea, "Handle");
+        handle.sizeDelta = new Vector2(56, 0);
+        UImage handleShadow = Img(handle, "Shadow", shadow, UITheme.Shadow);
+        handleShadow.type = UImage.Type.Sliced; handleShadow.preserveAspect = false;
+        Stretch(handleShadow.rectTransform);
+        handleShadow.rectTransform.offsetMin = new Vector2(-30, -36); handleShadow.rectTransform.offsetMax = new Vector2(30, 24);
+        UImage knob = Img(handle, "Knob", round, Color.white, 28);
+        Stretch(knob.rectTransform, 0, 4);
+        knob.raycastTarget = true;
+        UImage dot = Img(handle, "Dot", round, UITheme.Accent, 9);
+        Place(dot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(18, 18));
+
+        slider.fillRect = fill;
+        slider.handleRect = handle;
+        slider.targetGraphic = knob;
+        slider.direction = UnityEngine.UI.Slider.Direction.LeftToRight;
+        slider.transition = UnityEngine.UI.Selectable.Transition.None;
+        slider.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
+        return slider;
     }
 
     private static UButton Tab(Transform parent, string name, string label, out UImage bg, out TMP_Text labelText)
@@ -982,7 +1184,8 @@ public static class ARUIBuilder
         button.targetGraphic = bg;
         button.transition = UnityEngine.UI.Selectable.Transition.None;
         button.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
-        labelText = Text(rt, "Label", label, bold, 32, UITheme.Ink, TextAlignmentOptions.Center);
+        labelText = Text(rt, "Label", label, bold, 30, UITheme.Ink, TextAlignmentOptions.Center);
+        labelText.textWrappingMode = TextWrappingModes.NoWrap;
         Stretch(labelText.rectTransform);
         return button;
     }

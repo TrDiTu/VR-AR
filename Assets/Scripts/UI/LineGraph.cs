@@ -27,6 +27,13 @@ public class LineGraph : MaskableGraphic
         set { range = Mathf.Max(0.0001f, value); SetVerticesDirty(); }
     }
 
+    /// <summary>Seconds of history shown across the full width.</summary>
+    public float WindowSeconds
+    {
+        get => windowSeconds;
+        set { windowSeconds = Mathf.Max(0.2f, value); SetVerticesDirty(); }
+    }
+
     public void Clear()
     {
         count = 0; head = 0; clock = 0f;
