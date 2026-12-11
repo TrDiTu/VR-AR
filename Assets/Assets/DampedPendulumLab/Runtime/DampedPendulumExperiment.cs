@@ -11,7 +11,7 @@ namespace DampedPendulumLab
         [Header("Apply parameters with ResetExperiment")]
         [Range(0.3f, 0.7f)] public float pendulumLength = 0.48f;
         [Range(0f, 10f)] public float initialAngleDegrees = 10f;
-        [Range(0f, 0.8f)] public float dampingRate = 0.12f;
+        [Range(0f, 0.8f)] public float dampingRate = 0.4f;
         [Range(1f, 20f)] public float gravity = 9.81f;
         [Range(0.005f, 0.04f)] public float boardSpeed = 0.02f;
         [Range(0f, 3f)] public float playbackSpeed = 1f;

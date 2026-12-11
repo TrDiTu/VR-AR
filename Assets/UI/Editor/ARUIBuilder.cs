@@ -66,6 +66,7 @@ public static class ARUIBuilder
         PrepareAssets(log);
         SetPortraitOnly(log);
         SetAppIdentity(log);
+        log.Append(ModelDressing.DressAll());
         BuildCatalog(log);
         BuildMenu(log);
         BuildAR(log);
@@ -371,6 +372,7 @@ public static class ARUIBuilder
         DeleteRoots(scene, log, "UI", "SceneManager", "UI_AR", "AR Session");
         EnsureEventSystem(scene);
         ConfigureLessons(scene, log);
+        SeatModelsOnPage(scene, log);
         RemoveVuforiaErrorPopup(scene, log);
 
         var sessionGo = new GameObject("AR Session");
@@ -570,6 +572,38 @@ public static class ARUIBuilder
             }
             EditorUtility.SetDirty(go);
             log.AppendLine($"Lesson '{title}' on {go.name}: video={(lesson.video ? lesson.video.name : "none")}, narration={audio.name}");
+        }
+    }
+
+    /// <summary>
+    /// Stand each apparatus upright on its page: keep its position across the page, its heading
+    /// and its scale, drop any tilt, and move it so its lowest point touches the page plane.
+    /// </summary>
+    private static void SeatModelsOnPage(Scene scene, StringBuilder log)
+    {
+        foreach (GameObject go in scene.GetRootGameObjects())
+        {
+            var lesson = go.GetComponent<ARLesson>();
+            if (lesson == null || lesson.model == null) continue;
+            Transform t = lesson.model.transform;
+            Vector3 euler = t.localEulerAngles;
+            t.localRotation = Quaternion.Euler(0f, euler.y, 0f);
+
+            // The contact shadow lies on the model's floor; LineRenderer bounds are not
+            // reliable in edit mode (their points are set at runtime), so skip those.
+            float minY;
+            Transform shadowQuad = t.Find("ContactShadow");
+            if (shadowQuad != null) minY = shadowQuad.position.y;
+            else
+            {
+                minY = float.PositiveInfinity;
+                foreach (Renderer r in lesson.model.GetComponentsInChildren<Renderer>(true))
+                    if (!(r is LineRenderer) && r.GetComponent<TextMesh>() == null) minY = Mathf.Min(minY, r.bounds.min.y);
+            }
+            float pageY = go.transform.position.y;
+            t.position += Vector3.up * (pageY - minY);
+            EditorUtility.SetDirty(t);
+            log.AppendLine($"Seated {go.name}: tilt ({euler.x:F0},{euler.z:F0}) removed, lifted {(pageY - minY) * 100f:+0.0;-0.0} cm");
         }
     }
 

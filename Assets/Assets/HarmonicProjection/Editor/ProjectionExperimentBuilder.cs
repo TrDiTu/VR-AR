@@ -67,9 +67,9 @@ namespace HarmonicProjection.Editor
                     Line("Ray",sim.incidentRays.transform,red,.0012f,new Vector3(-.65f,y,0f),new Vector3(-.515f,y,0f));
                     Line("Arrow",sim.incidentRays.transform,red,.0012f,new Vector3(-.523f,y+.003f,0f),new Vector3(-.515f,y,0f),new Vector3(-.523f,y-.003f,0f));
                 }
-                Label("LIGHT",p,new Vector3(-.62f,.54f,0f),false);
-                Label("MOTOR",p,new Vector3(-.4f,.51f,.015f),false);
-                Label("SPRING",p,new Vector3(.015f,.75f,0f),false);
+                Label("Đèn",p,new Vector3(-.62f,.54f,0f),false);
+                Label("Động cơ",p,new Vector3(-.4f,.51f,.015f),false);
+                Label("Lò xo",p,new Vector3(.015f,.75f,0f),false);
                 Mesh preview=sim.CreatePreviewMesh();
                 sim.spring.sharedMesh=preview;
                 AssetDatabase.CreateAsset(preview,path+"/SpringPreview.asset");
@@ -113,7 +113,7 @@ namespace HarmonicProjection.Editor
         {
             GameObject go=new GameObject("Label_"+text);go.transform.SetParent(p,false);go.transform.localPosition=pos;
             if(onScreen) go.transform.localRotation=Quaternion.Euler(0f,90f,0f);
-            TextMesh t=go.AddComponent<TextMesh>();t.text=text;t.fontSize=64;t.characterSize=.035f;t.anchor=TextAnchor.MiddleCenter;t.color=new Color(.08f,.12f,.16f);
+            TextMesh t=go.AddComponent<TextMesh>();t.text=text;t.fontSize=64;t.characterSize=.0055f;t.anchor=TextAnchor.MiddleCenter;t.color=new Color(.08f,.12f,.16f);
             #if UNITY_2022_2_OR_NEWER
             t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             #else
