@@ -19,12 +19,12 @@ public class LessonCatalog : ScriptableObject
         public GameObject model;
         public VideoClip video;
         public AudioClip narration;
-        [Tooltip("Offer the interactive 2D spring simulation for this lesson.")]
-        public bool spring2D;
+        [Tooltip("Interactive 2D simulation offered for this lesson (None = no 2D tab).")]
+        public Sim2DKind sim2D;
 
         public bool HasModel => model != null;
         public bool HasVideo => video != null;
-        public bool HasSim2D => spring2D;
+        public bool HasSim2D => sim2D != Sim2DKind.None;
     }
 
     public Lesson[] lessons = Array.Empty<Lesson>();

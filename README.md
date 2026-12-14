@@ -18,18 +18,25 @@
 ### Xem không cần sách
 - Danh sách 6 bài học. Mỗi bài có tối đa 3 chế độ: **Mô hình 3D**, **Mô phỏng 2D**, **Video**.
 - **Mô hình 3D:** kéo để xoay, chụm hai ngón để phóng to, chạm đúp để về góc nhìn ban đầu. Mô hình tự nằm vào phần màn hình không bị giao diện che.
-- **Mô phỏng 2D (con lắc lò xo):** chỉnh khối lượng *m*, độ cứng *k*, biên độ *A* bằng thanh trượt. Chu kỳ *T*, tần số *f*, vận tốc cực đại *v<sub>max</sub>*, cơ năng *W* và đồ thị *x(t)* cập nhật ngay. Có chế độ phát chậm ×¼.
+- **Mô phỏng 2D:** mỗi bài có một mô phỏng chỉnh được bằng 3 thanh trượt. Hình vẽ, đồ thị theo thời gian và 4 số liệu cập nhật ngay. Có nút tạm dừng, chạy lại và phát chậm ×¼.
+
+  | Mô phỏng | Thanh trượt | Số liệu |
+  |---|---|---|
+  | Con lắc lò xo | khối lượng *m*, độ cứng *k*, biên độ *A* | *T*, *f*, *v<sub>max</sub>*, cơ năng *W*; đồ thị *x(t)* |
+  | Con lắc đơn | chiều dài *l*, gia tốc trọng trường *g*, biên độ góc *α₀* | *T*, *f*, *v<sub>max</sub>*, biên độ cung *s₀*; đồ thị *α(t)* |
+  | Dao động tắt dần (lò xo trong chất lỏng) | *m*, *k*, hệ số cản *β* | *T*, thời gian, biên độ hiện tại, phần trăm cơ năng còn lại; đồ thị *x(t)* |
+  | Chuyển động tròn đều và hình chiếu | bán kính = biên độ *A*, tốc độ góc *ω*, pha ban đầu *φ* | *T*, *v<sub>max</sub>*, li độ *x*, pha *ωt + φ*; đồ thị *x(t)* |
 
 ### Các bài học
 
 | Trang sách (image target) | Bài | Mô hình 3D | Mô phỏng 2D | Video |
 |---|---|:-:|:-:|:-:|
-| `trang7_daodongdieuhoa` | Dao động điều hòa | Con lắc lò xo treo | ✓ | ✓ |
-| `lienhedaodongdieuhoa` | Dao động điều hòa và chuyển động tròn đều | | | ✓ |
-| `thinghiem` | Thí nghiệm: hình chiếu của chuyển động tròn | Bộ thí nghiệm hình chiếu | | |
-| `conlacloxo` | Con lắc lò xo | | ✓ | ✓ |
-| `conlacdon` | Con lắc đơn | Con lắc đơn | | ✓ |
-| `daodongtatdan` | Dao động tắt dần | Con lắc ghi đồ thị trên bảng chạy | | ✓ |
+| `trang7_daodongdieuhoa` | Dao động điều hòa | Con lắc lò xo treo | Lò xo | ✓ |
+| `lienhedaodongdieuhoa` | Dao động điều hòa và chuyển động tròn đều | | Chuyển động tròn | ✓ |
+| `thinghiem` | Thí nghiệm: hình chiếu của chuyển động tròn | Bộ thí nghiệm hình chiếu | Chuyển động tròn | |
+| `conlacloxo` | Con lắc lò xo | | Lò xo | ✓ |
+| `conlacdon` | Con lắc đơn | Con lắc đơn | Con lắc đơn | ✓ |
+| `daodongtatdan` | Dao động tắt dần | Con lắc ghi đồ thị trên bảng chạy | Tắt dần | ✓ |
 
 Tất cả các mô hình đều tính chuyển động bằng **nghiệm giải tích**, không dùng engine vật lý. Ví dụ: *x = A·cos(ωt)* với *ω = √(k/m)*. Dao động tắt dần dùng *α = α₀·e^(−βt)·(cos ω_d t + β/ω_d·sin ω_d t)*.
 
@@ -103,7 +110,8 @@ Assets/
 │   │                  ARLesson (gắn trên mỗi trang sách), VuforiaInitWatcher
 │   ├── Lessons/       LessonCatalog: danh mục bài học dùng chung cho cả hai chế độ
 │   ├── Simulation/    SimulationReadout: đọc số liệu từ 4 mô hình để hiển thị
-│   ├── Sim2D/         Mô phỏng 2D con lắc lò xo (hình vẽ + logic thanh trượt)
+│   ├── Sim2D/         Mô phỏng 2D: Sim2DSimulation (thanh trượt, số liệu, đồ thị) và hình vẽ
+│   │                  Spring2DGraphic, Pendulum2DGraphic, Circle2DGraphic
 │   ├── UI/            ARHudView, MenuView, SimulationPanelView, LineGraph, SafeAreaFitter, UITheme…
 │   └── Viewer/        ViewerController, OrbitCameraController
 ├── Assets/            Mã nguồn các mô hình: TextbookSpring, TextbookPendulum,
@@ -125,6 +133,12 @@ Giao diện và phần trang trí mô hình đều được **dựng bằng code
 | Rebuild Menu Scene / Rebuild AR Scene / Rebuild Viewer Scene | Chỉ dựng lại một scene |
 | Dress Models (stands + shadows) | Chỉ thêm giá thí nghiệm, thước đo và bóng đổ cho các prefab mô hình |
 
+Chạy không cần mở Editor (Editor phải đang đóng):
+```bash
+~/Unity/Hub/Editor/6000.3.21f1/Editor/Unity -batchmode -quit -projectPath . \
+    -executeMethod ARUIBuilder.RebuildViewerFromCommandLine   # hoặc RebuildAllFromCommandLine
+```
+
 - **Bảng màu và kích thước chung:** `Assets/Scripts/UI/UITheme.cs`.
 - **Tiêu đề bài, mô hình và video của từng trang:** bảng `Lessons` trong `Assets/UI/Editor/ARUIBuilder.cs`.
 - **Các mô hình thí nghiệm** có builder riêng trong menu **Tools** (Textbook Spring, Textbook Pendulum, Damped Pendulum Lab, Harmonic Projection). Mỗi lần chạy, builder tạo prefab mới trong một **thư mục mới** (ví dụ `SimplePendulumModel 1`) và không ghi đè bản đang dùng. Nếu muốn thay bản đang dùng, hãy chép prefab mới đè lên thư mục cũ, rồi chạy **Dress Models** và **Rebuild All**.
@@ -132,11 +146,10 @@ Giao diện và phần trang trí mô hình đều được **dựng bằng code
 ## Thêm hoặc sửa một bài học
 
 1. Thêm image target mới vào database Vuforia rồi đặt vào `Assets/StreamingAssets/Vuforia/`. Trong scene `Main`, tạo ImageTarget mới, gắn mô hình, video (`VideoPlayer`) và audio (`AudioSource`) làm con của nó.
-2. Thêm một dòng vào bảng `Lessons` trong `ARUIBuilder.cs`: tên GameObject của target, tiêu đề, đường dẫn prefab mô hình, video, và có dùng mô phỏng 2D hay không.
+2. Thêm một dòng vào bảng `Lessons` trong `ARUIBuilder.cs`: tên GameObject của target, tiêu đề, đường dẫn prefab mô hình, video, và loại mô phỏng 2D (`Sim2DKind`: `Spring`, `Pendulum`, `Damped`, `Circle`, hoặc bỏ trống nếu không có).
 3. Chạy **Tools → AR UI → Rebuild All**.
 
 ## Việc còn dở
 
 - Audio thuyết minh đang dùng tạm `Assets/Audio/placeholder.mp3` cho tất cả các bài.
-- Mô phỏng 2D mới có cho con lắc lò xo.
 - App vẫn dùng icon mặc định của Unity.

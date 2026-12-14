@@ -2,25 +2,26 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Textbook-style drawing of a vertical spring oscillator as a UI mesh: ceiling support,
-/// zig-zag spring, bob, equilibrium line O, ±A guides, a displacement axis and the
-/// velocity arrow. Positions are schematic: amplitude maps to a fixed share of the height.
+/// Textbook-style drawing of a vertical spring oscillator: ceiling support, zig-zag
+/// spring, bob, equilibrium line O, ±A guides, a displacement axis and the velocity arrow.
+/// For damped oscillations the bob hangs in a liquid tank whose tint shows the damping.
+/// Positions are schematic: the largest amplitude maps to a fixed share of the height.
+/// Labels: 0 = "O", 1 = "+A", 2 = "−A", 3 = "x".
 /// </summary>
-[RequireComponent(typeof(CanvasRenderer))]
-public class Spring2DGraphic : MaskableGraphic
+public class Spring2DGraphic : Sim2DGraphic
 {
-    public Color inkColor = new Color(0.06f, 0.09f, 0.16f);
-    public Color springColor = new Color(0.36f, 0.42f, 0.52f);
-    public Color bobColor = new Color(0.949f, 0.392f, 0.098f);
-    public Color guideColor = new Color(0.36f, 0.39f, 0.47f, 0.55f);
-    public Color velocityColor = new Color(0.10f, 0.55f, 0.35f);
+    public Color liquidColor = new Color(0.25f, 0.55f, 0.85f);
 
     /// <summary>Displacement as a fraction of the largest amplitude the view supports (-1..1, + is down).</summary>
     public float Displacement { get; private set; }
-    /// <summary>Current amplitude as a fraction of the largest amplitude (0..1).</summary>
+    /// <summary>Current amplitude (or damped envelope) as a fraction of the largest amplitude (0..1).</summary>
     public float Amplitude { get; private set; } = 0.5f;
-    /// <summary>Velocity as a fraction of the largest possible velocity at this amplitude (-1..1).</summary>
+    /// <summary>Velocity as a fraction of the largest possible velocity (-1..1).</summary>
     public float Velocity { get; private set; }
+    /// <summary>Draw the liquid tank around the bob (damped mode).</summary>
+    public bool ShowTank { get; private set; }
+    /// <summary>Damping strength 0..1, shown as the liquid's opacity.</summary>
+    public float Damping { get; private set; }
 
     public const float BobRadius = 40f;
 
@@ -30,7 +31,13 @@ public class Spring2DGraphic : MaskableGraphic
         SetVerticesDirty();
     }
 
-    // Layout shared with the label positions in Spring2DSimulation.
+    public void SetTank(bool show, float damping)
+    {
+        ShowTank = show; Damping = Mathf.Clamp01(damping);
+        SetVerticesDirty();
+    }
+
+    // Layout shared with the label positions.
     public float SupportY(Rect r) => r.yMax - 40f;
     public float EquilibriumY(Rect r) => r.yMin + r.height * 0.42f;
     public float AmplitudePixels(Rect r) => r.height * 0.26f;   // largest amplitude on screen
@@ -47,10 +54,20 @@ public class Spring2DGraphic : MaskableGraphic
         float ampPx = AmplitudePixels(r);
         float bobY = eqY - Displacement * ampPx;   // + displacement is downward
 
-        // Ceiling with hatching.
-        Rect(vh, new Vector2(cx - 120f, supportY), new Vector2(cx + 120f, supportY + 10f), inkColor);
-        for (float x = cx - 112f; x < cx + 120f; x += 22f)
-            Line(vh, new Vector2(x, supportY + 10f), new Vector2(x + 14f, supportY + 28f), 3f, inkColor);
+        // Liquid tank behind the bob: the darker the liquid, the stronger the drag.
+        float tankHalf = 92f;
+        float tankTop = eqY + ampPx + BobRadius + 26f;
+        float tankBottom = eqY - ampPx - BobRadius - 24f;
+        if (ShowTank)
+        {
+            float fillTop = tankTop - 22f;
+            Rect(vh, new Vector2(cx - tankHalf, tankBottom), new Vector2(cx + tankHalf, fillTop),
+                WithAlpha(liquidColor, 0.06f + 0.30f * Damping));
+            Line(vh, new Vector2(cx - tankHalf, fillTop), new Vector2(cx + tankHalf, fillTop), 2f,
+                WithAlpha(liquidColor, 0.25f + 0.5f * Damping));
+        }
+
+        Ceiling(vh, cx, supportY, 120f);
 
         // Equilibrium line and ±A guides across the drawing.
         Dashed(vh, new Vector2(r.xMin + 24f, eqY), new Vector2(r.xMax - 24f, eqY), 3f, guideColor);
@@ -64,93 +81,39 @@ public class Spring2DGraphic : MaskableGraphic
         Arrowhead(vh, new Vector2(ax, eqY - ampPx - 56f), Vector2.down, 20f, inkColor);
         Line(vh, new Vector2(ax - 10f, eqY), new Vector2(ax + 10f, eqY), 3f, inkColor);
         // Current position marker on the axis.
-        Line(vh, new Vector2(ax, bobY), new Vector2(cx - BobRadius - 6f, bobY), 2f, new Color(bobColor.r, bobColor.g, bobColor.b, 0.45f));
+        Line(vh, new Vector2(ax, bobY), new Vector2(cx - BobRadius - 6f, bobY), 2f, WithAlpha(bobColor, 0.45f));
         Disc(vh, new Vector2(ax, bobY), 7f, bobColor);
 
-        // Spring: short straight leads plus a zig-zag between support and bob.
-        float top = supportY, bottom = bobY + BobRadius;
-        float lead = 18f;
-        Line(vh, new Vector2(cx, top), new Vector2(cx, top - lead), 4f, springColor);
-        Line(vh, new Vector2(cx, bottom + lead), new Vector2(cx, bottom), 4f, springColor);
-        const int coils = 12;
-        float zTop = top - lead, zBottom = bottom + lead;
-        Vector2 prev = new Vector2(cx, zTop);
-        for (int i = 1; i <= coils * 2; i++)
-        {
-            float t = i / (float)(coils * 2);
-            float y = Mathf.Lerp(zTop, zBottom, t);
-            float x = i == coils * 2 ? cx : cx + (i % 2 == 0 ? -1f : 1f) * 34f;
-            var p = new Vector2(x, y);
-            Line(vh, prev, p, 4f, springColor);
-            prev = p;
-        }
+        Spring(vh, new Vector2(cx, supportY), new Vector2(cx, bobY + BobRadius), 12, 34f, 4f, springColor);
+        Bob(vh, new Vector2(cx, bobY), BobRadius);
 
-        // Bob with a soft highlight.
-        Disc(vh, new Vector2(cx, bobY), BobRadius, bobColor);
-        Disc(vh, new Vector2(cx - 12f, bobY + 12f), 12f, new Color(1f, 1f, 1f, 0.35f));
+        // Tank walls in front of the liquid edge.
+        if (ShowTank)
+        {
+            Color glass = WithAlpha(inkColor, 0.55f);
+            Line(vh, new Vector2(cx - tankHalf, tankTop), new Vector2(cx - tankHalf, tankBottom), 4f, glass);
+            Line(vh, new Vector2(cx + tankHalf, tankTop), new Vector2(cx + tankHalf, tankBottom), 4f, glass);
+            Line(vh, new Vector2(cx - tankHalf, tankBottom), new Vector2(cx + tankHalf, tankBottom), 4f, glass);
+        }
 
         // Velocity arrow beside the bob (+ velocity is downward).
         float len = Velocity * 120f;
         if (Mathf.Abs(len) > 8f)
         {
-            float vx = cx + BobRadius + 36f;
-            Vector2 from = new Vector2(vx, bobY), to = new Vector2(vx, bobY - len);
-            Line(vh, from, to - new Vector2(0, -Mathf.Sign(len) * 14f), 6f, velocityColor);
-            Arrowhead(vh, to, len > 0 ? Vector2.down : Vector2.up, 22f, velocityColor);
+            float vx = cx + BobRadius + (ShowTank ? 70f : 36f);
+            Arrow(vh, new Vector2(vx, bobY), new Vector2(vx, bobY - len), 6f, 22f, velocityColor);
         }
     }
 
-    // ------------------------------------------------------------------ mesh helpers
-
-    private static void Line(VertexHelper vh, Vector2 a, Vector2 b, float width, Color c)
+    public override void PlaceLabels()
     {
-        Vector2 d = b - a;
-        if (d.sqrMagnitude < 0.01f) return;
-        Vector2 n = new Vector2(-d.y, d.x).normalized * (width * 0.5f);
-        Vector2 e = d.normalized * (width * 0.5f);
-        Quad(vh, a - e - n, a - e + n, b + e + n, b + e - n, c);
-    }
-
-    private static void Dashed(VertexHelper vh, Vector2 a, Vector2 b, float width, Color c)
-    {
-        float length = Vector2.Distance(a, b);
-        Vector2 dir = (b - a) / Mathf.Max(0.001f, length);
-        for (float s = 0f; s < length; s += 24f)
-            Line(vh, a + dir * s, a + dir * Mathf.Min(s + 12f, length), width, c);
-    }
-
-    private static void Rect(VertexHelper vh, Vector2 min, Vector2 max, Color c) =>
-        Quad(vh, min, new Vector2(min.x, max.y), max, new Vector2(max.x, min.y), c);
-
-    private static void Quad(VertexHelper vh, Vector2 a, Vector2 b, Vector2 c2, Vector2 d, Color c)
-    {
-        int i = vh.currentVertCount;
-        vh.AddVert(a, c, Vector4.zero); vh.AddVert(b, c, Vector4.zero);
-        vh.AddVert(c2, c, Vector4.zero); vh.AddVert(d, c, Vector4.zero);
-        vh.AddTriangle(i, i + 1, i + 2); vh.AddTriangle(i, i + 2, i + 3);
-    }
-
-    private static void Disc(VertexHelper vh, Vector2 center, float radius, Color c)
-    {
-        const int segments = 40;
-        int start = vh.currentVertCount;
-        vh.AddVert(center, c, Vector4.zero);
-        for (int s = 0; s <= segments; s++)
-        {
-            float a = s * Mathf.PI * 2f / segments;
-            vh.AddVert(center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * radius, c, Vector4.zero);
-        }
-        for (int s = 1; s <= segments; s++) vh.AddTriangle(start, start + s, start + s + 1);
-    }
-
-    private static void Arrowhead(VertexHelper vh, Vector2 tip, Vector2 dir, float size, Color c)
-    {
-        Vector2 n = new Vector2(-dir.y, dir.x);
-        Vector2 baseCenter = tip - dir * size;
-        int i = vh.currentVertCount;
-        vh.AddVert(tip, c, Vector4.zero);
-        vh.AddVert(baseCenter + n * size * 0.55f, c, Vector4.zero);
-        vh.AddVert(baseCenter - n * size * 0.55f, c, Vector4.zero);
-        vh.AddTriangle(i, i + 1, i + 2);
+        Rect r = rectTransform.rect;
+        float eq = EquilibriumY(r);
+        float a = Amplitude * AmplitudePixels(r);
+        float right = r.xMax - 30f;
+        SetLabel(0, new Vector2(AxisX(r) - 30f, eq));
+        SetLabel(1, new Vector2(right, eq - a));
+        SetLabel(2, new Vector2(right, eq + a));
+        SetLabel(3, new Vector2(AxisX(r) - 28f, eq - AmplitudePixels(r) - 46f));
     }
 }

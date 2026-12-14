@@ -35,25 +35,25 @@ public static class ARUIBuilder
     private struct LessonSpec
     {
         public string target, title, model, video;
-        public bool sim2D;
-        public LessonSpec(string target, string title, string model, string video, bool sim2D = false)
+        public Sim2DKind sim2D;
+        public LessonSpec(string target, string title, string model, string video, Sim2DKind sim2D = Sim2DKind.None)
         { this.target = target; this.title = title; this.model = model; this.video = video; this.sim2D = sim2D; }
     }
 
     private static readonly LessonSpec[] Lessons =
     {
         new LessonSpec("dao dong dieu hoa", "Dao động điều hòa",
-            "Assets/TextbookSpringModel/VerticalSpring.prefab", "Assets/Video/DaoDongDieuHoa.webm", sim2D: true),
+            "Assets/TextbookSpringModel/VerticalSpring.prefab", "Assets/Video/DaoDongDieuHoa.webm", Sim2DKind.Spring),
         new LessonSpec("Lien_he_dao_dong_dieu_hoa", "Dao động điều hòa và chuyển động tròn đều",
-            null, "Assets/Video/CircleAndSHM.webm"),
+            null, "Assets/Video/CircleAndSHM.webm", Sim2DKind.Circle),
         new LessonSpec("thi nghiem", "Thí nghiệm: hình chiếu của chuyển động tròn",
-            "Assets/HarmonicProjectionModel/ProjectionExperiment.prefab", null),
+            "Assets/HarmonicProjectionModel/ProjectionExperiment.prefab", null, Sim2DKind.Circle),
         new LessonSpec("con_lac_lo_xo", "Con lắc lò xo",
-            null, "Assets/Video/HarmonicOscillation.webm", sim2D: true),
+            null, "Assets/Video/HarmonicOscillation.webm", Sim2DKind.Spring),
         new LessonSpec("Co_nang_lac_don", "Con lắc đơn",
-            "Assets/SimplePendulumModel/SimplePendulum.prefab", "Assets/Video/ConLacDon.webm"),
+            "Assets/SimplePendulumModel/SimplePendulum.prefab", "Assets/Video/ConLacDon.webm", Sim2DKind.Pendulum),
         new LessonSpec("Dao_dong_tat_dan", "Dao động tắt dần",
-            "Assets/DampedPendulumLabModel/DampedPendulumApparatus.prefab", "Assets/Video/DampedOscillation.webm"),
+            "Assets/DampedPendulumLabModel/DampedPendulumApparatus.prefab", "Assets/Video/DampedOscillation.webm", Sim2DKind.Damped),
     };
 
     private static Sprite round, shadow, scanCorner, gradient, glow, chevronLeft;
@@ -75,6 +75,10 @@ public static class ARUIBuilder
         SetBuildScenes(log);
         return log.ToString();
     }
+
+    /// <summary>Entry point for batch mode: Unity -batchmode -quit -executeMethod ARUIBuilder.RebuildAllFromCommandLine</summary>
+    public static void RebuildAllFromCommandLine() => Debug.Log("[ARUIBuilder]\n" + RebuildAll());
+    public static void RebuildViewerFromCommandLine() => Debug.Log("[ARUIBuilder]\n" + RebuildViewer());
 
     [MenuItem("Tools/AR UI/Rebuild Viewer Scene")]
     public static string RebuildViewer()
@@ -251,7 +255,7 @@ public static class ARUIBuilder
             model = spec.model != null ? AssetDatabase.LoadAssetAtPath<GameObject>(spec.model) : null,
             video = spec.video != null ? AssetDatabase.LoadAssetAtPath<VideoClip>(spec.video) : null,
             narration = narration,
-            spring2D = spec.sim2D,
+            sim2D = spec.sim2D,
         }).ToArray();
         EditorUtility.SetDirty(catalog);
         AssetDatabase.SaveAssets();
@@ -910,8 +914,8 @@ public static class ARUIBuilder
         view.videoPlayButton = SquareButton(controls, "PlayButton", Icon("Control_Pause"), UITheme.Accent, 128, out view.videoPlayIcon);
         view.videoPlayIcon.color = Color.white;
 
-        // Interactive 2D simulation (same band as the video view)
-        BuildSpring2D(safe, view);
+        // Interactive 2D simulations (same band as the video view)
+        BuildSim2D(safe, view);
 
         // Bottom bar
         RectTransform bar = NewRect(safe, "LessonBar");
@@ -981,17 +985,17 @@ public static class ARUIBuilder
         return button;
     }
 
-    // ================================================================== 2D spring simulation
+    // ================================================================== 2D simulations
 
-    private static void BuildSpring2D(Transform safe, ViewerController view)
+    private static void BuildSim2D(Transform safe, ViewerController view)
     {
         RectTransform area = NewRect(safe, "Sim2DView");
         Stretch(area);
         area.offsetMin = new Vector2(40, 40 + 192 + 28);
         area.offsetMax = new Vector2(-40, -(40 + UITheme.IconButtonSize + 28 + 100 + 28));
         view.sim2DGroup = area.gameObject.AddComponent<CanvasGroup>();
-        var sim = area.gameObject.AddComponent<Spring2DSimulation>();
-        view.spring2D = sim;
+        var sim = area.gameObject.AddComponent<Sim2DSimulation>();
+        view.sim2D = sim;
         sim.playSprite = Icon("Control_Play");
         sim.pauseSprite = Icon("Control_Pause");
         var col = area.gameObject.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
@@ -1011,12 +1015,13 @@ public static class ARUIBuilder
         RectTransform drawingRt = NewRect(topCard.transform, "Drawing");
         var drawingLe = drawingRt.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
         drawingLe.minWidth = 0; drawingLe.preferredWidth = 0; drawingLe.flexibleWidth = 1f;
-        sim.drawing = drawingRt.gameObject.AddComponent<Spring2DGraphic>();
-        sim.drawing.raycastTarget = false;
-        sim.labelO = Spring2DLabel(drawingRt, "O", UITheme.Ink);
-        sim.labelPlusA = Spring2DLabel(drawingRt, "+A", UITheme.InkMuted);
-        sim.labelMinusA = Spring2DLabel(drawingRt, "−A", UITheme.InkMuted);
-        sim.labelX = Spring2DLabel(drawingRt, "x", UITheme.Ink);
+        // One drawing per kind, stacked in the same rect; the simulation shows the active one.
+        sim.springDrawing = Sim2DDrawing<Spring2DGraphic>(drawingRt, "Spring",
+            ("O", UITheme.Ink), ("+A", UITheme.InkMuted), ("−A", UITheme.InkMuted), ("x", UITheme.Ink));
+        sim.pendulumDrawing = Sim2DDrawing<Pendulum2DGraphic>(drawingRt, "Pendulum",
+            ("O", UITheme.Ink), ("α<sub>0</sub>", UITheme.InkMuted), ("l", UITheme.Ink), ("α", UITheme.Ink));
+        sim.circleDrawing = Sim2DDrawing<Circle2DGraphic>(drawingRt, "Circle",
+            ("O", UITheme.Ink), ("M", UITheme.Hex("295CBF")), ("P", UITheme.Accent), ("x", UITheme.Ink));
 
         RectTransform right = NewRect(topCard.transform, "Readouts");
         var rightLe = right.gameObject.AddComponent<UnityEngine.UI.LayoutElement>();
@@ -1086,9 +1091,12 @@ public static class ARUIBuilder
         sim.playIcon.color = Color.white;
         sim.playIcon.rectTransform.sizeDelta = new Vector2(40, 40);
 
-        sim.massSlider = ParamSlider(ctrlCard.transform, "Mass", "Khối lượng m", out sim.massValue);
-        sim.stiffnessSlider = ParamSlider(ctrlCard.transform, "Stiffness", "Độ cứng k", out sim.stiffnessValue);
-        sim.amplitudeSlider = ParamSlider(ctrlCard.transform, "Amplitude", "Biên độ A", out sim.amplitudeValue);
+        // Labels, ranges and units are set per simulation kind at runtime.
+        sim.sliders = new UnityEngine.UI.Slider[3];
+        sim.sliderLabels = new TMP_Text[3];
+        sim.sliderValues = new TMP_Text[3];
+        for (int i = 0; i < 3; i++)
+            sim.sliders[i] = ParamSlider(ctrlCard.transform, "Param" + i, "", out sim.sliderLabels[i], out sim.sliderValues[i]);
     }
 
     /// <summary>Layout height that can shrink to min on short screens (unlike Layout, which pins min = preferred).</summary>
@@ -1099,7 +1107,17 @@ public static class ARUIBuilder
         le.minHeight = min; le.preferredHeight = preferred; le.flexibleHeight = flexible;
     }
 
-    private static RectTransform Spring2DLabel(RectTransform parent, string text, Color color)
+    private static T Sim2DDrawing<T>(RectTransform parent, string name, params (string text, Color color)[] labels) where T : Sim2DGraphic
+    {
+        RectTransform rt = NewRect(parent, name);
+        Stretch(rt);
+        T graphic = rt.gameObject.AddComponent<T>();
+        graphic.raycastTarget = false;
+        graphic.labels = labels.Select(l => Sim2DLabel(rt, l.text, l.color)).ToArray();
+        return graphic;
+    }
+
+    private static RectTransform Sim2DLabel(RectTransform parent, string text, Color color)
     {
         TMP_Text t = Text(parent, "Label " + text, text, bold, 30, color, TextAlignmentOptions.Center);
         t.textWrappingMode = TextWrappingModes.NoWrap;
@@ -1111,7 +1129,7 @@ public static class ARUIBuilder
     }
 
     /// <summary>Label + value header and a styled slider underneath.</summary>
-    private static UnityEngine.UI.Slider ParamSlider(Transform parent, string name, string label, out TMP_Text valueText)
+    private static UnityEngine.UI.Slider ParamSlider(Transform parent, string name, string label, out TMP_Text labelText, out TMP_Text valueText)
     {
         RectTransform block = NewRect(parent, name);
         Layout(block.gameObject, prefH: 116);
@@ -1127,6 +1145,7 @@ public static class ARUIBuilder
         h.childForceExpandWidth = false; h.childForceExpandHeight = true;
         TMP_Text l = Text(head, "Label", label, regular, 30, UITheme.Ink, TextAlignmentOptions.MidlineLeft);
         Layout(l.gameObject, flexW: 1);
+        labelText = l;
         valueText = Text(head, "Value", "", bold, 32, UITheme.Accent, TextAlignmentOptions.MidlineRight);
         valueText.textWrappingMode = TextWrappingModes.NoWrap;
 

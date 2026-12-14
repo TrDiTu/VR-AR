@@ -46,7 +46,7 @@ public class ViewerController : MonoBehaviour
 
     [Header("2D simulation")]
     public CanvasGroup sim2DGroup;
-    public Spring2DSimulation spring2D;
+    public Sim2DSimulation sim2D;
     public CanvasGroup gestureHint;
 
     [Header("Video view")]
@@ -148,7 +148,7 @@ public class ViewerController : MonoBehaviour
         SetGroup(videoGroup, false);
         SetGroup(dataGroup, false);
         SetGroup(sim2DGroup, false);
-        spring2D.gameObject.SetActive(false);
+        sim2D.gameObject.SetActive(false);
     }
 
     private void Open(int index)
@@ -180,6 +180,8 @@ public class ViewerController : MonoBehaviour
         }
         dataPanel.Bind(modelInstance);
 
+        if (lesson.HasSim2D) sim2D.SetKind(lesson.sim2D);
+
         videoPlayer.clip = lesson.video;
         videoFinished = false;
         narration.clip = lesson.narration;
@@ -199,7 +201,7 @@ public class ViewerController : MonoBehaviour
         orbit.InputEnabled = showModel;
         SetGroup(videoGroup, showVideo);
         SetGroup(sim2DGroup, showSim);
-        if (spring2D.gameObject.activeSelf != showSim) spring2D.gameObject.SetActive(showSim);
+        if (sim2D.gameObject.activeSelf != showSim) sim2D.gameObject.SetActive(showSim);
 
         if (!showVideo && videoPlayer.isPlaying) videoPlayer.Pause();
         if (showModel) hintTimer = 3.5f;
