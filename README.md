@@ -23,7 +23,7 @@
   | Mô phỏng | Thanh trượt | Số liệu |
   |---|---|---|
   | Con lắc lò xo | khối lượng *m*, độ cứng *k*, biên độ *A* | *T*, *f*, *v<sub>max</sub>*, cơ năng *W*; đồ thị *x(t)* |
-  | Con lắc đơn | chiều dài *l*, gia tốc trọng trường *g*, biên độ góc *α₀* | *T*, *f*, *v<sub>max</sub>*, biên độ cung *s₀*; đồ thị *α(t)* |
+  | Con lắc đơn (g = 9,8 m/s²) | chiều dài *l*, khối lượng *m*, biên độ góc *α₀* | *T*, *f*, *v<sub>max</sub>*, cơ năng *W*; đồ thị *α(t)*. Kéo *m* thì *T* không đổi, chỉ *W* thay đổi |
   | Dao động tắt dần (lò xo trong chất lỏng) | *m*, *k*, hệ số cản *β* | *T*, thời gian, biên độ hiện tại, phần trăm cơ năng còn lại; đồ thị *x(t)* |
   | Chuyển động tròn đều và hình chiếu | bán kính = biên độ *A*, tốc độ góc *ω*, pha ban đầu *φ* | *T*, *v<sub>max</sub>*, li độ *x*, pha *ωt + φ*; đồ thị *x(t)* |
 

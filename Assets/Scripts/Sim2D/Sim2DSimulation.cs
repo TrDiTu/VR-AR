@@ -6,7 +6,7 @@ using UnityEngine;
 /// the three sliders, four readouts, x(t) graph and drawing are reconfigured by SetKind.
 /// Motion uses closed-form solutions, as the 3D models do:
 ///   Spring    x = A·cos(ωt), ω = √(k/m), released from x = +A (positive x downward)
-///   Pendulum  α = α₀·cos(ωt), ω = √(g/l) (small angles)
+///   Pendulum  α = α₀·cos(ωt), ω = √(g/l) (small angles, g = 9.8 m/s²; m only changes the energy)
 ///   Damped    x = A₀·e^(−βt)·(cos ω_d t + β/ω_d·sin ω_d t), ω_d = √(ω₀² − β²)
 ///   Circle    x = A·cos(ωt + φ), the projection of uniform circular motion
 /// </summary>
@@ -56,7 +56,7 @@ public class Sim2DSimulation : MonoBehaviour
     private static readonly Param[] PendulumParams =
     {
         new Param("Chiều dài dây l", 0.25f, 2f, 1f, 0.05f, "{0:0.00} m"),
-        new Param("Gia tốc trọng trường g", 1.6f, 24.8f, 9.8f, 0.1f, "{0:0.0} m/s<sup>2</sup>"),
+        new Param("Khối lượng vật m", 0.05f, 1f, 0.2f, 0.05f, "{0:0.00} kg"),
         new Param("Biên độ góc α<sub>0</sub>", 2f, 10f, 6f, 0.5f, "{0:0.0}°"),
     };
     private static readonly Param[] DampedParams =
@@ -75,6 +75,7 @@ public class Sim2DSimulation : MonoBehaviour
     public const float MaxAmplitudeCm = 10f;   // spring and circle views
     public const float DampedStartCm = 8f;      // damped oscillator starts here
     private const float MaxLength = 2f;         // longest pendulum string (m)
+    private const float Gravity = 9.8f;         // m/s², fixed: the lesson is about pendulums on Earth
     private const float MaxAngleDeg = 10f;      // graph range for the pendulum
 
     private Sim2DKind kind = Sim2DKind.Spring;
@@ -99,7 +100,7 @@ public class Sim2DSimulation : MonoBehaviour
         {
             switch (kind)
             {
-                case Sim2DKind.Pendulum: return Mathf.Sqrt(P1 / P0);
+                case Sim2DKind.Pendulum: return Mathf.Sqrt(Gravity / P0);
                 case Sim2DKind.Circle: return P1;
                 default: return Mathf.Sqrt(P1 / P0);   // spring, damped: √(k/m)
             }
@@ -185,7 +186,7 @@ public class Sim2DSimulation : MonoBehaviour
         switch (kind)
         {
             case Sim2DKind.Pendulum:
-                stats = new[] { "Chu kỳ T", "Tần số f", "Tốc độ cực đại", "Biên độ cung s<sub>0</sub>" };
+                stats = new[] { "Chu kỳ T", "Tần số f", "Tốc độ cực đại", "Cơ năng W" };
                 graphLabel.text = "α (°)";
                 break;
             case Sim2DKind.Damped:
@@ -304,12 +305,13 @@ public class Sim2DSimulation : MonoBehaviour
         {
             case Sim2DKind.Pendulum:
             {
-                float l = P0, g = P1, a0 = P2 * Mathf.Deg2Rad;
+                float l = P0, m = P1, g = Gravity, a0 = P2 * Mathf.Deg2Rad;
                 statValues[0].text = $"{T:0.00} s";
                 statValues[1].text = $"{1f / T:0.00} Hz";
                 // Exact speed at the bottom from energy conservation: v = √(2gl(1 − cos α₀)).
                 statValues[2].text = $"{Mathf.Sqrt(2f * g * l * (1f - Mathf.Cos(a0))) * 100f:0} cm/s";
-                statValues[3].text = $"{l * a0 * 100f:0.0} cm";
+                // Mechanical energy W = mgl(1 − cos α₀): grows with m, while T does not change.
+                statValues[3].text = $"{m * g * l * (1f - Mathf.Cos(a0)) * 1000f:0.0} mJ";
                 break;
             }
             case Sim2DKind.Damped:
