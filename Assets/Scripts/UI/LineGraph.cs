@@ -20,6 +20,11 @@ public class LineGraph : MaskableGraphic
     private int count, head;
     private float clock;
     private float range = 1f;
+    // Samples are stored at most every window / MaxPoints seconds, so the history always spans
+    // the whole window whatever the frame rate (120 Hz phones, uncapped editors).
+    private const int MaxPoints = 400;
+    private float latestValue;
+    private bool hasLatest;
 
     public float Range
     {
@@ -36,13 +41,20 @@ public class LineGraph : MaskableGraphic
 
     public void Clear()
     {
-        count = 0; head = 0; clock = 0f;
+        count = 0; head = 0; clock = 0f; hasLatest = false;
         SetVerticesDirty();
     }
 
     public void AddSample(float value, float deltaTime)
     {
         clock += deltaTime;
+        latestValue = value;
+        hasLatest = true;
+        if (count > 0 && clock - times[(head - 1 + Capacity) % Capacity] < windowSeconds / MaxPoints)
+        {
+            SetVerticesDirty();   // only the live end point moves this frame
+            return;
+        }
         values[head] = value;
         times[head] = clock;
         head = (head + 1) % Capacity;
@@ -66,7 +78,7 @@ public class LineGraph : MaskableGraphic
             Line(vh, new Vector2(x, midY - halfH), new Vector2(x2, midY - halfH), 2f, guideColor);
         }
 
-        if (count < 2) return;
+        if (count < 1 || !hasLatest) return;
 
         // Oldest -> newest, mapped so "now" sits at the right edge.
         Vector2 prev = Vector2.zero;
@@ -82,6 +94,11 @@ public class LineGraph : MaskableGraphic
             if (hasPrev) Line(vh, prev, p, lineWidth, lineColor);
             prev = p; hasPrev = true;
         }
+
+        // Live end point at "now", between stored samples.
+        var now = new Vector2(r.xMax, midY + Mathf.Clamp(latestValue / range, -1.1f, 1.1f) * halfH);
+        if (hasPrev) Line(vh, prev, now, lineWidth, lineColor);
+        prev = now; hasPrev = true;
 
         // Current-value dot.
         if (hasPrev) Dot(vh, prev, lineWidth * 1.6f, lineColor);
