@@ -36,8 +36,37 @@ Tất cả các mô hình đều tính chuyển động bằng **nghiệm giải
 ## Cài đặt môi trường
 
 1. Cài **Unity 6000.3.21f1** kèm module **Android Build Support** (gồm OpenJDK và Android SDK & NDK).
-2. Tải **Vuforia Engine 11.4.4** dạng `com.ptc.vuforia.engine-11.4.4.tgz` từ [Vuforia Developer Portal](https://developer.vuforia.com/downloads/sdk), rồi đặt vào thư mục `Packages/`. File này nặng khoảng 130 MB nên không được đưa vào git.
+2. Thêm **Vuforia Engine 11.4.4**. Gói này không có trong repo (xem phần [Cài Vuforia Engine](#cài-vuforia-engine) ngay bên dưới).
 3. Mở project bằng Unity Hub. Lần đầu mở, Unity cần một lúc để import.
+
+### Cài Vuforia Engine
+
+Vuforia Engine là SDK thương mại của PTC. Điều khoản của Vuforia không cho phép đăng lại bộ SDK ở nơi công khai, nên repo này **không chứa** gói Vuforia. Mỗi người cần tự tải bằng tài khoản Vuforia của mình. Tạo tài khoản thì miễn phí.
+
+`Packages/manifest.json` đang trỏ tới đúng file `Packages/com.ptc.vuforia.engine-11.4.4.tgz`, nên **phải dùng đúng phiên bản 11.4.4** và giữ nguyên tên file.
+
+**Bước 1: Tải gói**
+
+1. Đăng nhập (hoặc tạo tài khoản) tại [Vuforia Developer Portal](https://developer.vuforia.com/).
+2. Vào mục **Downloads → SDK**, tìm **Vuforia Engine 11.4.4 for Unity**. Nếu trang chính chỉ có phiên bản mới hơn, tìm 11.4.4 trong phần các phiên bản cũ.
+3. Tải file `add-vuforia-package-11-4-4.unitypackage`. Tên file có thể khác một chút, nhưng phải là bản 11.4.4.
+
+**Bước 2: Đưa gói vào project.** Chọn một trong hai cách.
+
+- **Cách A, dùng gói cài đặt của Vuforia (khuyên dùng):**
+  1. Mở project bằng Unity. Nếu Unity báo lỗi không tìm thấy `com.ptc.vuforia.engine` hoặc đề nghị vào Safe Mode, chọn **Ignore** hoặc **Continue** để vào Editor.
+  2. Chọn **Assets → Import Package → Custom Package…** rồi chọn file `.unitypackage` vừa tải. Bấm **Import**.
+  3. Gói cài đặt sẽ đặt `com.ptc.vuforia.engine-11.4.4.tgz` vào thư mục `Packages/`. Nếu Unity hỏi có cập nhật Vuforia không, chọn đồng ý.
+  4. Sau khi import xong, có thể xóa thư mục `Assets/Editor/Migration/` mà gói cài đặt để lại. Thư mục này đã được bỏ qua trong `.gitignore`, nên dù không xóa cũng không bị commit.
+
+- **Cách B, chép file thủ công:** nếu đã có sẵn file `com.ptc.vuforia.engine-11.4.4.tgz` (chẳng hạn lấy từ `Assets/Editor/Migration/` sau khi import gói ở máy khác), chép nó vào thư mục `Packages/` **trước khi** mở project.
+
+**Bước 3: Kiểm tra**
+
+- Mở **Window → Package Manager**. Mục **Vuforia Engine AR** phải hiện phiên bản **11.4.4**.
+- Thư mục `Packages/` phải có file `com.ptc.vuforia.engine-11.4.4.tgz`, khoảng 130 MB. **Đừng commit file này.** Nó nặng hơn giới hạn 100 MB mỗi file của GitHub, và điều khoản của Vuforia không cho đăng công khai.
+
+**License key.** Project đã có sẵn license key trong `Assets/Resources/VuforiaConfiguration.asset`. Nếu ứng dụng báo lỗi giấy phép (màn hình AR hiện "Giấy phép Vuforia không hợp lệ"), hãy tạo key mới miễn phí (loại Basic) tại **Develop → License Manager** trên Developer Portal. Sau đó chọn `ARCamera` trong scene `Main`, bấm **Open Vuforia Engine configuration** và dán key vào ô **App License Key**.
 
 ### Lưu ý khi dùng Linux
 - **Video:** Unity Editor trên Linux không import được video H.264 (`.mp4`). Vì vậy các video trong `Assets/Video/` đều ở dạng **WebM VP8**. Nếu thêm video mới, hãy chuyển đổi trước khi đưa vào project:
