@@ -1073,7 +1073,11 @@ public static class ARUIBuilder
         ccol.padding = new RectOffset(36, 36, 24, 24); ccol.spacing = 6;
         ccol.childControlWidth = true; ccol.childControlHeight = true;
         ccol.childForceExpandWidth = true; ccol.childForceExpandHeight = false;
-        Layout(controls.gameObject, prefH: 24 + 88 + 3 * 116 + 3 * 6 + 24);
+        // Height for four rows here; Sim2DSimulation resizes it to the rows the current kind uses.
+        Layout(controls.gameObject, prefH: 24 + 88 + 4 * 116 + 4 * 6 + 24);
+        sim.controlsLayout = controls.GetComponent<UnityEngine.UI.LayoutElement>();
+        sim.controlsBaseHeight = 24 + 88 + 24;
+        sim.sliderRowHeight = 116 + 6;
 
         RectTransform header = NewRect(ctrlCard.transform, "Header");
         Layout(header.gameObject, prefH: 88);
@@ -1092,10 +1096,10 @@ public static class ARUIBuilder
         sim.playIcon.rectTransform.sizeDelta = new Vector2(40, 40);
 
         // Labels, ranges and units are set per simulation kind at runtime.
-        sim.sliders = new UnityEngine.UI.Slider[3];
-        sim.sliderLabels = new TMP_Text[3];
-        sim.sliderValues = new TMP_Text[3];
-        for (int i = 0; i < 3; i++)
+        sim.sliders = new UnityEngine.UI.Slider[4];
+        sim.sliderLabels = new TMP_Text[4];
+        sim.sliderValues = new TMP_Text[4];
+        for (int i = 0; i < 4; i++)
             sim.sliders[i] = ParamSlider(ctrlCard.transform, "Param" + i, "", out sim.sliderLabels[i], out sim.sliderValues[i]);
     }
 

@@ -5,17 +5,22 @@ using UnityEngine;
 /// Interactive 2D simulations for the no-book viewer. One panel serves every kind:
 /// the three sliders, four readouts, x(t) graph and drawing are reconfigured by SetKind.
 /// Motion uses closed-form solutions, as the 3D models do:
-///   Spring    x = A·cos(ωt), ω = √(k/m), released from x = +A (positive x downward)
-///   Pendulum  α = α₀·cos(ωt), ω = √(g/l) (small angles, g = 9.8 m/s²; m only changes the energy)
+///   Spring    x = A·cos(ωt + φ), ω = √(k/m) (positive x downward; φ = 0 starts at x = +A)
+///   Pendulum  α = α₀·cos(ωt + φ), ω = √(g/l) (small angles, g = 9.8 m/s²; m only changes the energy)
 ///   Damped    x = A₀·e^(−βt)·(cos ω_d t + β/ω_d·sin ω_d t), ω_d = √(ω₀² − β²)
 ///   Circle    x = A·cos(ωt + φ), the projection of uniform circular motion
 /// </summary>
 public class Sim2DSimulation : MonoBehaviour
 {
     [Header("Inputs")]
-    public UnityEngine.UI.Slider[] sliders = new UnityEngine.UI.Slider[3];
-    public TMP_Text[] sliderLabels = new TMP_Text[3];
-    public TMP_Text[] sliderValues = new TMP_Text[3];
+    [Tooltip("Up to four parameter rows; kinds with fewer parameters hide the extra rows.")]
+    public UnityEngine.UI.Slider[] sliders = new UnityEngine.UI.Slider[4];
+    public TMP_Text[] sliderLabels = new TMP_Text[4];
+    public TMP_Text[] sliderValues = new TMP_Text[4];
+    [Tooltip("Layout element of the parameter card; its height follows the number of visible rows.")]
+    public UnityEngine.UI.LayoutElement controlsLayout;
+    public float controlsBaseHeight = 136f;
+    public float sliderRowHeight = 122f;
 
     [Header("Drawings (one per kind)")]
     public Spring2DGraphic springDrawing;
@@ -47,17 +52,20 @@ public class Sim2DSimulation : MonoBehaviour
     }
 
     // Slider sets per kind. Units are in the format strings (rich text is fine).
+    private static readonly Param PhaseParam = new Param("Pha ban đầu φ", -180f, 180f, 0f, 15f, "{0:0}°");
     private static readonly Param[] SpringParams =
     {
         new Param("Khối lượng m", 0.05f, 1f, 0.2f, 0.05f, "{0:0.00} kg"),
         new Param("Độ cứng k", 5f, 100f, 10f, 1f, "{0:0} N/m"),
         new Param("Biên độ A", 1f, 10f, 5f, 0.5f, "{0:0.0} cm"),
+        PhaseParam,
     };
     private static readonly Param[] PendulumParams =
     {
         new Param("Chiều dài dây l", 0.25f, 2f, 1f, 0.05f, "{0:0.00} m"),
         new Param("Khối lượng vật m", 0.05f, 1f, 0.2f, 0.05f, "{0:0.00} kg"),
         new Param("Biên độ góc α<sub>0</sub>", 2f, 10f, 6f, 0.5f, "{0:0.0}°"),
+        PhaseParam,
     };
     private static readonly Param[] DampedParams =
     {
@@ -80,7 +88,7 @@ public class Sim2DSimulation : MonoBehaviour
 
     private Sim2DKind kind = Sim2DKind.Spring;
     private Param[] parameters = SpringParams;
-    private readonly float[] values = new float[3];
+    private readonly float[] values = new float[4];
     private float time;
     private bool playing = true;
     private bool slow;
@@ -92,6 +100,9 @@ public class Sim2DSimulation : MonoBehaviour
     private float P0 => values[0];
     private float P1 => values[1];
     private float P2 => values[2];
+    private float P3 => values[3];
+    /// <summary>Initial phase φ in radians (spring and pendulum; 0 for the other kinds).</summary>
+    private float Phi => (kind == Sim2DKind.Spring || kind == Sim2DKind.Pendulum) ? P3 * Mathf.Deg2Rad : 0f;
 
     /// <summary>Angular frequency of the undamped motion (rad/s).</summary>
     private float Omega0
@@ -123,7 +134,7 @@ public class Sim2DSimulation : MonoBehaviour
             int index = i;
             sliders[i].onValueChanged.AddListener(v =>
             {
-                if (configuring) return;
+                if (configuring || index >= parameters.Length) return;
                 values[index] = Snap(v, parameters[index].step);
                 Restart();
             });
@@ -164,6 +175,10 @@ public class Sim2DSimulation : MonoBehaviour
         configuring = true;
         for (int i = 0; i < sliders.Length; i++)
         {
+            bool used = i < parameters.Length;
+            GameObject row = sliders[i].transform.parent.gameObject;   // label + slider block
+            if (row.activeSelf != used) row.SetActive(used);
+            if (!used) continue;
             Param p = parameters[i];
             values[i] = p.initial;
             // Widen first so neither bound clamps the value mid-change, then narrow.
@@ -175,6 +190,11 @@ public class Sim2DSimulation : MonoBehaviour
             sliderLabels[i].text = p.label;
         }
         configuring = false;
+        if (controlsLayout != null)
+        {
+            float h = controlsBaseHeight + parameters.Length * sliderRowHeight;
+            controlsLayout.minHeight = controlsLayout.preferredHeight = h;
+        }
 
         bool spring = kind == Sim2DKind.Spring || kind == Sim2DKind.Damped;
         Show(springDrawing, spring);
@@ -240,8 +260,8 @@ public class Sim2DSimulation : MonoBehaviour
             {
                 float w = Omega0;
                 float a0 = P2 * Mathf.Deg2Rad;
-                float angle = a0 * Mathf.Cos(w * t);
-                float rate = -a0 * w * Mathf.Sin(w * t);
+                float angle = a0 * Mathf.Cos(w * t + Phi);
+                float rate = -a0 * w * Mathf.Sin(w * t + Phi);
                 pendulumDrawing.SetState(angle, a0, P0 / MaxLength, a0 > 0f ? rate / (a0 * w) : 0f);
                 plotted = angle * Mathf.Rad2Deg;
                 break;
@@ -272,8 +292,8 @@ public class Sim2DSimulation : MonoBehaviour
             default:
             {
                 float w = Omega0;
-                float x = P2 * Mathf.Cos(w * t);
-                float v = -P2 * w * Mathf.Sin(w * t);
+                float x = P2 * Mathf.Cos(w * t + Phi);
+                float v = -P2 * w * Mathf.Sin(w * t + Phi);
                 springDrawing.SetState(x / MaxAmplitudeCm, P2 / MaxAmplitudeCm, v / (P2 * w));
                 plotted = x;
                 break;
@@ -297,7 +317,7 @@ public class Sim2DSimulation : MonoBehaviour
 
     private void RefreshInputs()
     {
-        for (int i = 0; i < sliderValues.Length; i++)
+        for (int i = 0; i < sliderValues.Length && i < parameters.Length; i++)
             sliderValues[i].text = string.Format(parameters[i].format, values[i]);
 
         float T = Period;

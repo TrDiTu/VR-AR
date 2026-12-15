@@ -18,12 +18,12 @@
 ### Xem không cần sách
 - Danh sách 6 bài học. Mỗi bài có tối đa 3 chế độ: **Mô hình 3D**, **Mô phỏng 2D**, **Video**.
 - **Mô hình 3D:** kéo để xoay, chụm hai ngón để phóng to, chạm đúp để về góc nhìn ban đầu. Mô hình tự nằm vào phần màn hình không bị giao diện che.
-- **Mô phỏng 2D:** mỗi bài có một mô phỏng chỉnh được bằng 3 thanh trượt. Hình vẽ, đồ thị theo thời gian và 4 số liệu cập nhật ngay. Có nút tạm dừng, chạy lại và phát chậm ×¼.
+- **Mô phỏng 2D:** mỗi bài có một mô phỏng chỉnh được bằng 3–4 thanh trượt. Hình vẽ, đồ thị theo thời gian và 4 số liệu cập nhật ngay. Có nút tạm dừng, chạy lại và phát chậm ×¼.
 
   | Mô phỏng | Thanh trượt | Số liệu |
   |---|---|---|
-  | Con lắc lò xo | khối lượng *m*, độ cứng *k*, biên độ *A* | *T*, *f*, *v<sub>max</sub>*, cơ năng *W*; đồ thị *x(t)* |
-  | Con lắc đơn (g = 9,8 m/s²) | chiều dài *l*, khối lượng *m*, biên độ góc *α₀* | *T*, *f*, *v<sub>max</sub>*, cơ năng *W*; đồ thị *α(t)*. Kéo *m* thì *T* không đổi, chỉ *W* thay đổi |
+  | Con lắc lò xo | khối lượng *m*, độ cứng *k*, biên độ *A*, pha ban đầu *φ* | *T*, *f*, *v<sub>max</sub>*, cơ năng *W*; đồ thị *x(t)* |
+  | Con lắc đơn (g = 9,8 m/s²) | chiều dài *l*, khối lượng *m*, biên độ góc *α₀*, pha ban đầu *φ* | *T*, *f*, *v<sub>max</sub>*, cơ năng *W*; đồ thị *α(t)*. Kéo *m* thì *T* không đổi, chỉ *W* thay đổi |
   | Dao động tắt dần (lò xo trong chất lỏng) | *m*, *k*, hệ số cản *β* | *T*, thời gian, biên độ hiện tại, phần trăm cơ năng còn lại; đồ thị *x(t)* |
   | Chuyển động tròn đều và hình chiếu | bán kính = biên độ *A*, tốc độ góc *ω*, pha ban đầu *φ* | *T*, *v<sub>max</sub>*, li độ *x*, pha *ωt + φ*; đồ thị *x(t)* |
 
