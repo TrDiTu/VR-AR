@@ -18,8 +18,11 @@ public class SimulationPanelView : MonoBehaviour
 
     public bool HasSimulation => readout != null;
 
+    private float defaultWindow;
+
     private void Awake()
     {
+        if (defaultWindow <= 0f) defaultWindow = graph.WindowSeconds;
         if (restartButton != null) restartButton.onClick.AddListener(Restart);
     }
 
@@ -32,6 +35,8 @@ public class SimulationPanelView : MonoBehaviour
         if (readout == null) return;
 
         graph.Range = readout.GraphRange;
+        if (defaultWindow <= 0f) defaultWindow = graph.WindowSeconds;   // Bind may run before Awake
+        graph.WindowSeconds = readout.GraphWindow > 0f ? readout.GraphWindow : defaultWindow;
         graphLabel.text = readout.GraphLabel;
         RefreshText();
     }
@@ -44,9 +49,16 @@ public class SimulationPanelView : MonoBehaviour
         graph.Range = readout.GraphRange;
     }
 
-    private void Update()
+    // LateUpdate: sample after the apparatus has advanced this frame. In Update the order against the
+    // model's own Update is arbitrary, and on a long frame a stale value shows as a flat step in the graph.
+    private void LateUpdate()
     {
         if (readout == null) return;
+
+        // Re-read the range every frame: a model instantiated under an inactive parent has not run
+        // Awake yet when Bind is called, so its amplitude (and the range) is still 0 at that point.
+        float range = readout.GraphRange;
+        if (!Mathf.Approximately(range, graph.Range)) graph.Range = range;
 
         if (readout.IsRunning) graph.AddSample(readout.GraphValue, Time.deltaTime);
 

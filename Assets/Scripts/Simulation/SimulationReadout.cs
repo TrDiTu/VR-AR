@@ -23,9 +23,12 @@ public abstract class SimulationReadout
     public abstract float GraphValue { get; }
     /// <summary>Largest magnitude the plot should fit (half the vertical range).</summary>
     public abstract float GraphRange { get; }
+    /// <summary>Seconds of history shown across the graph; 0 keeps the panel's default.</summary>
+    public virtual float GraphWindow => 0f;
     /// <summary>Live values shown above the graph, already formatted.</summary>
     public abstract Stat[] Stats { get; }
-    /// <summary>True while the apparatus is moving (the graph advances only then).</summary>
+    /// <summary>True while the apparatus is moving (the graph advances only then). A model hidden by another
+    /// tab is inactive and frozen, so it must not count as running or the graph draws a flat line.</summary>
     public abstract bool IsRunning { get; }
     /// <summary>Start the experiment again from its initial state.</summary>
     public abstract void Restart();
@@ -57,7 +60,7 @@ public abstract class SimulationReadout
         public override string GraphLabel => "x (cm)";
         public override float GraphValue => s.Displacement * 100f;
         public override float GraphRange => Mathf.Max(0.5f, s.EffectiveAmplitude * 100f);
-        public override bool IsRunning => s.IsPlaying;
+        public override bool IsRunning => s.IsPlaying && s.isActiveAndEnabled;
         public override Stat[] Stats => new[]
         {
             new Stat("Li độ x", Cm(s.Displacement)),
@@ -75,7 +78,7 @@ public abstract class SimulationReadout
         public override string GraphLabel => "s (cm)";
         public override float GraphValue => p.ArcDisplacement * 100f;
         public override float GraphRange => Mathf.Max(0.5f, p.ActiveLength * p.amplitudeDegrees * Mathf.Deg2Rad * 100f);
-        public override bool IsRunning => p.IsPlaying;
+        public override bool IsRunning => p.IsPlaying && p.isActiveAndEnabled;
         public override Stat[] Stats => new[]
         {
             new Stat("Li độ góc α", $"{p.AngleDegrees:+0.0;-0.0;0.0}°"),
@@ -93,7 +96,10 @@ public abstract class SimulationReadout
         public override string GraphLabel => "α (°)";
         public override float GraphValue => d.AngleRadians * Mathf.Rad2Deg;
         public override float GraphRange => Mathf.Max(1f, d.initialAngleDegrees);
-        public override bool IsRunning => d.IsRunning;
+        // The whole run (until the board reaches the end) fits the graph, like the paper trace in the textbook.
+        public override float GraphWindow =>
+            DampedPendulumExperiment.Travel / Mathf.Clamp(d.boardSpeed, 0.005f, 0.04f) / Mathf.Max(0.01f, d.playbackSpeed);
+        public override bool IsRunning => d.IsRunning && d.isActiveAndEnabled;
         public override Stat[] Stats => new[]
         {
             new Stat("Li độ góc α", $"{d.AngleRadians * Mathf.Rad2Deg:+0.0;-0.0;0.0}°"),
@@ -111,7 +117,7 @@ public abstract class SimulationReadout
         public override string GraphLabel => "x (cm)";
         public override float GraphValue => e.Displacement * 100f;
         public override float GraphRange => Mathf.Max(0.5f, e.ActiveAmplitude * 100f);
-        public override bool IsRunning => e.IsPlaying;
+        public override bool IsRunning => e.IsPlaying && e.isActiveAndEnabled;
         public override Stat[] Stats => new[]
         {
             new Stat("Li độ x", Cm(e.Displacement)),
